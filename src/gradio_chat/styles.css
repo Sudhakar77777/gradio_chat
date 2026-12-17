@@ -1,0 +1,90 @@
+.gradio-container {
+    max-width: 100% !important;
+    min-height: 100vh !important;
+}
+
+#app-shell {
+    width: min(960px, calc(100% - 32px));
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 24px 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+#topbar {
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-color-primary);
+    padding-bottom: 16px;
+    gap: 12px;
+}
+
+#app-title {
+    margin: 0;
+}
+
+#app-title h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+#toolbar {
+    gap: 16px;
+    align-items: end;
+}
+
+#model-selector,
+#token-selector {
+    min-width: 0;
+}
+
+#chatbot {
+    background: transparent !important;
+    border: none !important;
+    flex: 1 1 auto !important;
+    min-height: 440px !important;
+}
+
+#chatbot .prose,
+#chatbot .message {
+    font-size: 1rem !important;
+    line-height: 1.7 !important;
+}
+
+#composer {
+    width: 100%;
+    margin: 0;
+}
+
+#composer textarea {
+    font-size: 1rem !important;
+    line-height: 1.6 !important;
+}
+
+#footer-note {
+    color: var(--body-text-color-subdued);
+    font-size: 0.75rem;
+    text-align: center;
+    margin-top: 4px;
+}
+
+@media (max-width: 700px) {
+    #app-shell {
+        width: calc(100% - 20px);
+        padding: 12px 0;
+        gap: 12px;
+    }
+
+    #toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #chatbot {
+        min-height: 360px !important;
+    }
+}

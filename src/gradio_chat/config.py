@@ -1,13 +1,10 @@
-
 import logging
 import os
-
 from pathlib import Path
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-
 
 # ==================================================
 # Project paths
@@ -31,10 +28,7 @@ LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 load_dotenv(PROJECT_ROOT / ".env")
 
-GOOGLE_API_KEY = (
-    os.getenv("GOOGLE_API_KEY")
-    or os.getenv("GEMINI_API_KEY")
-)
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
 
 APP_NAME = "gradio_chat"
 APP_HOST = "127.0.0.1"
@@ -46,9 +40,7 @@ DEBUG = os.getenv("DEBUG", "false").lower() == "true"
 # Logging
 # ==================================================
 
-LOG_LEVEL = (
-    logging.DEBUG if DEBUG else logging.INFO
-)
+LOG_LEVEL = logging.DEBUG if DEBUG else logging.INFO
 
 LOG_FILE = LOG_DIR / f"{APP_NAME}.log"
 
@@ -57,10 +49,8 @@ logger.setLevel(LOG_LEVEL)
 logger.propagate = False
 
 if not logger.handlers:
-
     formatter = logging.Formatter(
-        "%(asctime)s | %(levelname)-8s | "
-        "%(name)s | %(message)s",
+        "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
 
@@ -86,7 +76,6 @@ API_TIMEOUT_MS = 30_000
 gemini_client = None
 
 if GOOGLE_API_KEY:
-
     gemini_client = genai.Client(
         api_key=GOOGLE_API_KEY,
         http_options=types.HttpOptions(
@@ -97,10 +86,7 @@ if GOOGLE_API_KEY:
     logger.info("Google GenAI client initialized.")
 
 else:
-    logger.warning(
-        "Google API key not configured. "
-        "Set GOOGLE_API_KEY in .env."
-    )
+    logger.warning("Google API key not configured. Set GOOGLE_API_KEY in .env.")
 
 
 # ==================================================

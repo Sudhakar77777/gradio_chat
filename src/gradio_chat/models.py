@@ -1,12 +1,10 @@
-
 import json
 import logging
-
 from copy import deepcopy
 
 from gradio_chat.config import (
-    MODELS_FILE,
     MODEL_STATUS_FILE,
+    MODELS_FILE,
 )
 
 logger = logging.getLogger(__name__)
@@ -71,25 +69,14 @@ def refresh_model_registry() -> None:
         [],
     )
 
-    _model_registry = {
-        model["name"]: model
-        for model in detailed.get("models", [])
-        if model.get("name")
-    }
+    _model_registry = {model["name"]: model for model in detailed.get("models", []) if model.get("name")}
 
-    _model_status = [
-        model
-        for model in status
-        if model.get("name")
-    ]
+    _model_status = [model for model in status if model.get("name")]
 
     logger.info(
         "Model registry loaded: %d models, %d available",
         len(_model_registry),
-        sum(
-            model.get("type") == "available"
-            for model in _model_status
-        ),
+        sum(model.get("type") == "available" for model in _model_status),
     )
     _registry_loaded = True
 
@@ -105,16 +92,13 @@ def _ensure_registry_loaded() -> None:
 # Public API
 # ==================================================
 
+
 def get_available_models() -> list[str]:
     """Return names of models marked as available."""
 
     _ensure_registry_loaded()
 
-    return sorted(
-        model["name"]
-        for model in _model_status
-        if model.get("type") == "available"
-    )
+    return sorted(model["name"] for model in _model_status if model.get("type") == "available")
 
 
 def get_model_info(model_name: str) -> dict | None:
@@ -138,9 +122,7 @@ def get_model_config(model_name: str) -> dict:
 
     config = deepcopy(MODEL_DEFAULTS)
 
-    config.update(
-        MODEL_OVERRIDES.get(model_name, {})
-    )
+    config.update(MODEL_OVERRIDES.get(model_name, {}))
 
     return config
 

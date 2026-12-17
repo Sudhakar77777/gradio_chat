@@ -1,22 +1,19 @@
 import json
-
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from threading import Lock
 
 from google.genai import types
 
 from gradio_chat.config import (
-    MODELS_FILE,
     MODEL_STATUS_FILE,
     MODEL_TEST_MAX_OUTPUT_TOKENS,
     MODEL_TEST_WORKERS,
+    MODELS_FILE,
     gemini_client,
     logger,
 )
-
 from gradio_chat.utils import timeit
-
 
 # ==================================================
 # Constants
@@ -35,6 +32,7 @@ write_lock = Lock()
 # ==================================================
 # JSON helpers
 # ==================================================
+
 
 def load_json(path, default):
 
@@ -64,6 +62,7 @@ def save_json(path, data):
 # ==================================================
 # Error classification
 # ==================================================
+
 
 def classify_error(exc):
 
@@ -98,6 +97,7 @@ def classify_error(exc):
 # Individual model test
 # ==================================================
 
+
 @timeit
 def test_model(model):
 
@@ -106,7 +106,6 @@ def test_model(model):
     logger.info("Testing %s", name)
 
     try:
-
         response = gemini_client.models.generate_content(
             model=name,
             contents=TEST_PROMPT,
@@ -120,7 +119,6 @@ def test_model(model):
         response_has_text = bool(response.text)
 
     except Exception as exc:
-
         status = classify_error(exc)
         error = str(exc)[:2000]
         response_has_text = False
@@ -136,7 +134,7 @@ def test_model(model):
         "name": name,
         "type": status,
         "supported": status == "available",
-        "last_tested": datetime.now(timezone.utc).isoformat(),
+        "last_tested": datetime.now(UTC).isoformat(),
         "response_has_text": response_has_text,
         "error": error,
     }
@@ -163,12 +161,9 @@ def persist_registry(registry):
 
     detailed = {
         "provider": "google",
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(UTC).isoformat(),
         "total_models": len(records),
-        "total_available": sum(
-            item.get("type") == "available"
-            for item in records
-        ),
+        "total_available": sum(item.get("type") == "available" for item in records),
         "models": records,
     }
 
@@ -184,18 +179,16 @@ def persist_registry(registry):
     save_json(MODEL_STATUS_FILE, simple)
 
 
-
 # ==================================================
 # Discovery
 # ==================================================
+
 
 @timeit
 def discover_models():
 
     if gemini_client is None:
-        raise RuntimeError(
-            "Google GenAI client is not initialized."
-        )
+        raise RuntimeError("Google GenAI client is not initialized.")
 
     logger.info("=" * 65)
     logger.info("Starting Gemini model discovery")
@@ -209,10 +202,7 @@ def discover_models():
         {"models": []},
     )
 
-    registry = {
-        item["name"]: item
-        for item in previous.get("models", [])
-    }
+    registry = {item["name"]: item for item in previous.get("models", [])}
 
     logger.info(
         "Loaded %d previously discovered models",
@@ -233,12 +223,7 @@ def discover_models():
 
     logger.info("Google returned %d models", len(models))
 
-    eligible = [
-        model for model in models
-        if "generateContent" in (
-            getattr(model, "supported_actions", None) or []
-        )
-    ]
+    eligible = [model for model in models if "generateContent" in (getattr(model, "supported_actions", None) or [])]
 
     # ----------------------------------------------
     # Determine models requiring testing
@@ -247,15 +232,12 @@ def discover_models():
     pending = []
 
     for model in eligible:
-
         previous_record = registry.get(model.name)
 
         if previous_record:
-
             previous_status = previous_record.get("type")
 
             if previous_status in SKIP_STATUSES:
-
                 logger.info(
                     "Skipping %s (known status: %s)",
                     model.name,
@@ -288,21 +270,15 @@ def discover_models():
         max_workers=MODEL_TEST_WORKERS,
         thread_name_prefix="gemini-test",
     ) as executor:
-
-        futures = {
-            executor.submit(test_model, model): model
-            for model in pending
-        }
+        futures = {executor.submit(test_model, model): model for model in pending}
 
         for future in as_completed(futures):
-
             model = futures[future]
 
             try:
                 result = future.result()
 
             except Exception as exc:
-
                 logger.exception(
                     "Unexpected worker failure: %s",
                     model.name,
@@ -312,23 +288,16 @@ def discover_models():
                     "name": model.name,
                     "type": "failed",
                     "supported": False,
-                    "last_tested": datetime.now(
-                        timezone.utc
-                    ).isoformat(),
+                    "last_tested": datetime.now(UTC).isoformat(),
                     "response_has_text": False,
                     "error": str(exc)[:2000],
                 }
 
             old_record = registry.get(model.name, {})
 
-            result["test_count"] = (
-                old_record.get("test_count", 0) + 1
-            )
+            result["test_count"] = old_record.get("test_count", 0) + 1
 
-            result["first_seen"] = (
-                old_record.get("first_seen")
-                or datetime.now(timezone.utc).isoformat()
-            )
+            result["first_seen"] = old_record.get("first_seen") or datetime.now(UTC).isoformat()
 
             registry[model.name] = result
 

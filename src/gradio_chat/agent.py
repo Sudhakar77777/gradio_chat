@@ -1,17 +1,17 @@
-
 from __future__ import annotations
 
 import base64
 import mimetypes
+from collections.abc import Iterator
 from functools import lru_cache
-from gradio_chat.config import logger
-from gradio_chat.models import get_model_config, validate_model
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
+from gradio_chat.config import logger
+from gradio_chat.models import get_model_config, validate_model
 
 DEFAULT_MAX_OUTPUT_TOKENS = 1024
 MAX_OUTPUT_TOKENS = 8192
@@ -95,9 +95,7 @@ def _message_content(content: Any) -> str | list[dict[str, Any]]:
         if isinstance(item, str):
             if item.strip():
                 blocks.append({"type": "text", "text": item})
-        elif isinstance(item, dict) and item.get("path"):
-            blocks.append(_file_content(item))
-        elif hasattr(item, "path"):
+        elif isinstance(item, dict) and item.get("path") or hasattr(item, "path"):
             blocks.append(_file_content(item))
 
     return blocks or ""

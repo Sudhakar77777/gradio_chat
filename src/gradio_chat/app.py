@@ -1,6 +1,6 @@
-
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import gradio as gr
@@ -9,127 +9,64 @@ from gradio_chat.agent import DEFAULT_MAX_OUTPUT_TOKENS, stream_response
 from gradio_chat.config import logger
 from gradio_chat.models import get_available_models
 
-
 APP_TITLE = "Gradio Chat"
 MAX_OUTPUT_TOKENS = 8192
 CHAT_INPUT_SOURCES = ["upload", "microphone"]
 CHAT_FILE_TYPES = ["image", "audio", "video", ".pdf", ".txt"]
+STYLES_FILE = Path(__file__).with_name("styles.css")
 
-CSS = """
-:root {
-    color-scheme: light;
-    --app-bg: #F7F6F2;
-    --surface: #FFFFFF;
-    --text: #292824;
-    --muted: #77736A;
-    --border: #E3E0D8;
-    --user-bg: #EAE7DF;
-    --accent: #292824;
-}
-
-body, .gradio-container, .main {
-    background: var(--app-bg) !important;
-    color: var(--text) !important;
-    font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif !important;
-}
-
-.gradio-container {
-    max-width: 100% !important;
-    min-height: 100vh !important;
-}
-
-#app-shell {
-    width: min(1200px, calc(100% - 64px));
-    min-height: 100vh;
-    margin: 0 auto;
-    padding: 28px 0 20px;
-    gap: 0;
-}
-
-#topbar {
-    align-items: center;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 20px;
-    margin-bottom: 20px;
-}
-
-#app-title {
-    color: var(--text) !important;
-    font-size: 28px !important;
-    font-weight: 700 !important;
-}
-
-#toolbar {
-    gap: 18px;
-    align-items: end;
-    margin-bottom: 20px;
-}
-
-#model-selector, #token-selector {
-    min-width: 0;
-}
-
-#model-selector input, #model-selector [role="combobox"],
-#token-selector input {
-    font-size: 15px !important;
-}
-
-#chatbot {
-    background: transparent !important;
-    border: none !important;
-    flex: 1 1 auto !important;
-    min-height: 420px !important;
-}
-
-#chatbot .message {
-    font-size: 16px !important;
-    line-height: 1.75 !important;
-}
-
-#composer {
-    width: min(900px, 100%);
-    margin: 18px auto 0;
-}
-
-#composer textarea {
-    font-size: 16px !important;
-    line-height: 1.6 !important;
-    padding: 14px !important;
-}
-
-#footer-note {
-    color: var(--muted) !important;
-    font-size: 12px !important;
-    text-align: center;
-    margin-top: 14px;
-}
-
-@media (max-width: 700px) {
-    #app-shell {
-        width: calc(100% - 24px);
-        padding-top: 12px;
-    }
-
-    #toolbar {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    #chatbot {
-        min-height: 350px !important;
-    }
+THEME_INIT_JS = """
+() => {
+    const saved = localStorage.getItem("gradio_chat_theme");
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isDark = saved ? saved === "dark" : prefersDark;
+    document.body.classList.toggle("dark", isDark);
+    return isDark ? "Light mode" : "Dark mode";
 }
 """
+
+THEME_TOGGLE_JS = """
+() => {
+    const isDark = document.body.classList.toggle("dark");
+    localStorage.setItem("gradio_chat_theme", isDark ? "dark" : "light");
+    return isDark ? "Light mode" : "Dark mode";
+}
+"""
+
+
+def build_theme() -> gr.themes.Soft:
+    """Create the Gradio Soft theme with Inter fonts and light/dark tokens."""
+    return gr.themes.Soft(
+        primary_hue="stone",
+        secondary_hue="stone",
+        neutral_hue="slate",
+        text_size="md",
+        font=[gr.themes.GoogleFont("Inter"), "ui-sans-serif", "system-ui", "sans-serif"],
+        font_mono=[gr.themes.GoogleFont("JetBrains Mono"), "ui-monospace", "SFMono-Regular", "monospace"],
+    ).set(
+        body_background_fill="#F7F6F2",
+        body_background_fill_dark="#161615",
+        background_fill_primary="#FFFFFF",
+        background_fill_primary_dark="#1F1F1D",
+        background_fill_secondary="#F7F6F2",
+        background_fill_secondary_dark="#161615",
+        block_background_fill="#FFFFFF",
+        block_background_fill_dark="#1F1F1D",
+        body_text_color="#292824",
+        body_text_color_dark="#ECEBE4",
+        body_text_color_subdued="#77736A",
+        body_text_color_subdued_dark="#9E9B92",
+        border_color_primary="#E3E0D8",
+        border_color_primary_dark="#2E2D29",
+        input_background_fill="#FFFFFF",
+        input_background_fill_dark="#242422",
+    )
 
 
 def load_model_choices() -> list[str]:
     """Load available models from the registry."""
     models = get_available_models()
-    choices = [
-        item if isinstance(item, str) else item["name"]
-        for item in models
-        if isinstance(item, str) or isinstance(item, dict) and item.get("name")
-    ]
+    choices = [item if isinstance(item, str) else item["name"] for item in models if isinstance(item, str) or (isinstance(item, dict) and item.get("name"))]
 
     if not choices:
         raise RuntimeError("No available Gemini models found.")
@@ -153,12 +90,11 @@ def build_user_message(message: dict[str, Any] | None) -> str | list[Any]:
     if not message:
         return ""
 
-    content = []
+    content: list[Any] = []
     text = (message.get("text") or "").strip()
 
     for file_data in message.get("files") or []:
         path = get_file_path(file_data)
-
         if path:
             content.append({"path": str(path)})
 
@@ -171,12 +107,7 @@ def build_user_message(message: dict[str, Any] | None) -> str | list[Any]:
     return content[0] if len(content) == 1 else content
 
 
-def chat(
-    message: dict[str, Any] | None,
-    history: list[dict[str, Any]] | None,
-    model_name: str,
-    max_output_tokens: int,
-):
+def chat(message: dict[str, Any] | None, history: list[dict[str, Any]] | None, model_name: str, max_output_tokens: int):
     """Process a conversation and stream the assistant response."""
     history = list(history or [])
     user_content = build_user_message(message)
@@ -189,8 +120,7 @@ def chat(
     history.append({"role": "assistant", "content": ""})
 
     logger.info("Chat request received | model=%s", model_name)
-
-    yield history, gr.MultimodalTextbox(interactive=False)
+    yield history, gr.MultimodalTextbox(value=None, interactive=False)
 
     try:
         for token in stream_response(history[:-1], model_name, max_output_tokens):
@@ -205,21 +135,20 @@ def chat(
         history[-1]["content"] = f"Request failed: {exc}"
 
     logger.info("Chat response completed | model=%s", model_name)
-
     yield history, gr.MultimodalTextbox(interactive=True)
 
 
 def create_app() -> gr.Blocks:
     """Build the Gradio application."""
     models = load_model_choices()
-
     logger.info("Building Gradio UI | available_models=%s", len(models))
 
-    with gr.Blocks(fill_height=True) as demo:
+    with gr.Blocks(title=APP_TITLE, fill_height=True) as demo:
         with gr.Column(elem_id="app-shell"):
             with gr.Row(elem_id="topbar"):
                 gr.Markdown(f"# {APP_TITLE}", elem_id="app-title")
-                new_chat = gr.Button("New chat", variant="secondary", size="lg")
+                theme_toggle = gr.Button("Dark mode", variant="secondary", size="sm", scale=0, min_width=110, elem_id="theme-toggle")
+                new_chat = gr.Button("New chat", variant="secondary", size="sm", scale=0, min_width=110, elem_id="new-chat")
 
             with gr.Row(elem_id="toolbar"):
                 model_selector = gr.Dropdown(
@@ -231,7 +160,6 @@ def create_app() -> gr.Blocks:
                     scale=4,
                     elem_id="model-selector",
                 )
-
                 token_selector = gr.Slider(
                     minimum=256,
                     maximum=MAX_OUTPUT_TOKENS,
@@ -244,7 +172,7 @@ def create_app() -> gr.Blocks:
                 )
 
             chatbot = gr.Chatbot(
-                height=560,
+                height=540,
                 show_label=False,
                 layout="bubble",
                 elem_id="chatbot",
@@ -266,23 +194,12 @@ def create_app() -> gr.Blocks:
                 elem_id="composer",
             )
 
-            gr.Markdown(
-                "Gemini can make mistakes. Verify important information.",
-                elem_id="footer-note",
-            )
+            gr.Markdown("Gemini can make mistakes. Verify important information.", elem_id="footer-note")
 
-        chat_input.submit(
-            fn=chat,
-            inputs=[chat_input, chatbot, model_selector, token_selector],
-            outputs=[chatbot, chat_input],
-            api_name="chat",
-        )
-
-        new_chat.click(
-            fn=lambda: [],
-            outputs=chatbot,
-            queue=False,
-        )
+        demo.load(fn=None, inputs=None, outputs=theme_toggle, js=THEME_INIT_JS, queue=False)
+        theme_toggle.click(fn=None, inputs=None, outputs=theme_toggle, js=THEME_TOGGLE_JS, queue=False)
+        chat_input.submit(fn=chat, inputs=[chat_input, chatbot, model_selector, token_selector], outputs=[chatbot, chat_input], api_name="chat")
+        new_chat.click(fn=list, outputs=chatbot, queue=False)
 
     return demo
 
@@ -291,14 +208,7 @@ def main() -> None:
     """Create, queue, and launch the Gradio application."""
     app = create_app()
     app.queue(default_concurrency_limit=2)
-    app.launch(
-        theme=gr.themes.Soft(
-            primary_hue="stone",
-            secondary_hue="stone",
-            neutral_hue="slate",
-        ),
-        css=CSS,
-    )
+    app.launch(theme=build_theme(), css_paths=STYLES_FILE)
 
 
 if __name__ == "__main__":
