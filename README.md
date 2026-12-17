@@ -1,4 +1,4 @@
-# Arivedha Chat
+# Gradio Chat
 
 <p align="center">
   <img
@@ -49,6 +49,14 @@ Whether you're exploring LangChain for the first time or experimenting with Grad
 - Light and dark theme support.
 - Session-based conversational history.
 - Google Gemini integration through LangChain.
+
+---
+
+## Preview
+
+<p align="center">
+  <img src="assets/arivedha-chat-screenshot.jpg" alt="Arivedha Chat UI" width="860" />
+</p>
 
 ---
 
@@ -216,6 +224,8 @@ If you need real-time 2-way voice later, look into `gradio-webrtc` / `FastRTC` p
 ```text
 gradio_chat/
 ├── pyproject.toml                  # Project metadata, dependencies (uv), ruff config
+├── assets/
+│   └── arivedha-chat-screenshot.jpg # README UI preview screenshot
 ├── data/
 │   ├── models.json                 # Detailed model probe results
 │   └── model_status.json           # Simplified available/unavailable status list
