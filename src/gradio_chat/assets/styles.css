@@ -11,11 +11,11 @@
     padding: 20px 24px 16px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
     background: var(--background-fill-primary);
     border: 1px solid var(--border-color-primary);
     border-radius: 16px;
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 8px 30px rgba(27, 59, 89, 0.08);
 }
 
 #topbar {
@@ -26,19 +26,28 @@
     gap: 12px;
 }
 
-#brand-icon {
-    flex: 0 0 36px !important;
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-    border-radius: 8px;
-    overflow: hidden;
+#brand-icon,
+#brand-icon > div,
+#brand-icon .image-container,
+#brand-icon .image-frame {
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    overflow: hidden !important;
+    border-radius: 8px !important;
 }
 
 #brand-icon img {
-    width: 36px !important;
-    height: 36px !important;
-    object-fit: contain;
+    width: 40px !important;
+    height: 40px !important;
+    object-fit: contain !important;
+    display: block !important;
 }
 
 #app-title {
@@ -50,6 +59,15 @@
     font-size: 1.5rem;
     font-weight: 700;
     letter-spacing: -0.02em;
+}
+
+#topbar button {
+    border-color: var(--border-color-primary) !important;
+}
+
+#topbar button:hover {
+    border-color: #1c6b75 !important;
+    color: #1c6b75 !important;
 }
 
 #toolbar {
@@ -67,13 +85,21 @@
     border: 1px solid var(--border-color-primary) !important;
     border-radius: 12px !important;
     flex: 1 1 auto !important;
-    min-height: 440px !important;
+    min-height: 430px !important;
 }
 
 #chatbot .prose,
 #chatbot .message {
     font-size: 1rem !important;
     line-height: 1.7 !important;
+}
+
+#response-meta {
+    color: var(--body-text-color-subdued);
+    font-size: 0.78rem;
+    text-align: right;
+    min-height: 18px;
+    margin: -6px 4px 0;
 }
 
 #composer {
@@ -84,6 +110,17 @@
 #composer textarea {
     font-size: 1rem !important;
     line-height: 1.6 !important;
+}
+
+#composer button.submit-button {
+    background: #1c6b75 !important;
+    color: #ffffff !important;
+    border-color: #1c6b75 !important;
+}
+
+#composer button.submit-button:hover {
+    background: #1b3b59 !important;
+    border-color: #1b3b59 !important;
 }
 
 #footer-note {
@@ -109,6 +146,6 @@
     }
 
     #chatbot {
-        min-height: 360px !important;
+        min-height: 350px !important;
     }
 }

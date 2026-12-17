@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,8 @@ CHAT_FILE_TYPES = ["image", "audio", "video", ".pdf", ".txt"]
 ASSETS_DIR = Path(__file__).parent / "assets"
 STYLES_FILE = ASSETS_DIR / "styles.css"
 ICON_FILE = ASSETS_DIR / "arivedha_blk-icon-512.png"
+FAVICON_FILE = ASSETS_DIR / "favicon-32.png"
+USER_ICON_FILE = ASSETS_DIR / "user-avatar.png"
 
 THEME_INIT_JS = """
 () => {
@@ -35,33 +38,47 @@ THEME_TOGGLE_JS = """
 }
 """
 
+FOCUS_COMPOSER_JS = """
+() => {
+    const el = document.querySelector("#composer textarea");
+    if (el) el.focus();
+}
+"""
+
 
 def build_theme() -> gr.themes.Soft:
-    """Create the Gradio Soft theme with Inter fonts and light/dark tokens."""
+    """Create the Gradio Soft theme using the Arivedha icon palette."""
     return gr.themes.Soft(
-        primary_hue="stone",
-        secondary_hue="stone",
+        primary_hue="teal",
+        secondary_hue="orange",
         neutral_hue="slate",
         text_size="md",
         font=[gr.themes.GoogleFont("Inter"), "ui-sans-serif", "system-ui", "sans-serif"],
         font_mono=[gr.themes.GoogleFont("JetBrains Mono"), "ui-monospace", "SFMono-Regular", "monospace"],
     ).set(
-        body_background_fill="#F7F6F2",
-        body_background_fill_dark="#161615",
+        body_background_fill="#EEF2F5",
+        body_background_fill_dark="#121518",
         background_fill_primary="#FFFFFF",
-        background_fill_primary_dark="#1F1F1D",
-        background_fill_secondary="#F7F6F2",
-        background_fill_secondary_dark="#161615",
+        background_fill_primary_dark="#1A1E23",
+        background_fill_secondary="#F6F8FA",
+        background_fill_secondary_dark="#15181C",
         block_background_fill="#FFFFFF",
-        block_background_fill_dark="#1F1F1D",
-        body_text_color="#292824",
-        body_text_color_dark="#ECEBE4",
-        body_text_color_subdued="#77736A",
-        body_text_color_subdued_dark="#9E9B92",
-        border_color_primary="#E3E0D8",
-        border_color_primary_dark="#2E2D29",
+        block_background_fill_dark="#1A1E23",
+        body_text_color="#1E1E1E",
+        body_text_color_dark="#ECEFF2",
+        body_text_color_subdued="#5A6672",
+        body_text_color_subdued_dark="#98A4B0",
+        border_color_primary="#D6DEE6",
+        border_color_primary_dark="#2A313A",
         input_background_fill="#FFFFFF",
-        input_background_fill_dark="#242422",
+        input_background_fill_dark="#20252B",
+        button_primary_background_fill="#1C6B75",
+        button_primary_background_fill_hover="#1B3B59",
+        button_primary_background_fill_dark="#1C6B75",
+        button_primary_background_fill_hover_dark="#FA7413",
+        button_primary_text_color="#FFFFFF",
+        button_primary_text_color_dark="#FFFFFF",
+        color_accent="#FA7413",
     )
 
 
@@ -109,25 +126,31 @@ def build_user_message(message: dict[str, Any] | None) -> str | list[Any]:
     return content[0] if len(content) == 1 else content
 
 
+def handle_feedback(data: gr.LikeData) -> None:
+    """Log user feedback (like, dislike, or flag) on a chat message."""
+    logger.info("Message feedback | index=%s | liked=%s", data.index, data.liked)
+
+
 def chat(message: dict[str, Any] | None, history: list[dict[str, Any]] | None, model_name: str, max_output_tokens: int):
-    """Process a conversation and stream the assistant response."""
+    """Process a conversation, stream the assistant response, and report elapsed time."""
     history = list(history or [])
     user_content = build_user_message(message)
 
     if not user_content:
-        yield history, gr.MultimodalTextbox(interactive=True)
+        yield history, gr.MultimodalTextbox(interactive=True), ""
         return
 
     history.append({"role": "user", "content": user_content})
     history.append({"role": "assistant", "content": ""})
 
+    started = time.perf_counter()
     logger.info("Chat request received | model=%s", model_name)
-    yield history, gr.MultimodalTextbox(value=None, interactive=False)
+    yield history, gr.MultimodalTextbox(value=None, interactive=False), f"Generating with {model_name}..."
 
     try:
         for token in stream_response(history[:-1], model_name, max_output_tokens):
             history[-1]["content"] += token
-            yield history, gr.MultimodalTextbox(interactive=False)
+            yield history, gr.MultimodalTextbox(interactive=False), f"Generating with {model_name}..."
 
         if not history[-1]["content"]:
             history[-1]["content"] = "The model returned an empty response."
@@ -136,14 +159,20 @@ def chat(message: dict[str, Any] | None, history: list[dict[str, Any]] | None, m
         logger.exception("Chat generation failed | model=%s", model_name)
         history[-1]["content"] = f"Request failed: {exc}"
 
-    logger.info("Chat response completed | model=%s", model_name)
-    yield history, gr.MultimodalTextbox(interactive=True)
+    elapsed = time.perf_counter() - started
+    logger.info("Chat response completed | model=%s | elapsed=%.2fs", model_name, elapsed)
+    yield history, gr.MultimodalTextbox(interactive=True), f"Responded in {elapsed:.2f}s · {model_name}"
 
 
 def create_app() -> gr.Blocks:
     """Build the Gradio application."""
     models = load_model_choices()
     logger.info("Building Gradio UI | available_models=%s", len(models))
+
+    avatar_pair = (
+        str(USER_ICON_FILE) if USER_ICON_FILE.is_file() else None,
+        str(ICON_FILE) if ICON_FILE.is_file() else None,
+    )
 
     with gr.Blocks(title=APP_TITLE, fill_height=True) as demo:
         with gr.Column(elem_id="app-shell"):
@@ -155,10 +184,10 @@ def create_app() -> gr.Blocks:
                         container=False,
                         interactive=False,
                         buttons=[],
-                        width=36,
-                        height=36,
+                        width=40,
+                        height=40,
                         scale=0,
-                        min_width=36,
+                        min_width=40,
                         elem_id="brand-icon",
                     )
                 gr.Markdown(f"# {APP_TITLE}", elem_id="app-title")
@@ -190,10 +219,14 @@ def create_app() -> gr.Blocks:
                 height=520,
                 show_label=False,
                 layout="bubble",
-                avatar_images=(None, str(ICON_FILE)) if ICON_FILE.is_file() else None,
+                avatar_images=avatar_pair,
+                buttons=["copy", "copy_all"],
+                feedback_options=("Like", "Dislike", "Flag"),
                 elem_id="chatbot",
                 placeholder=f"## {APP_TITLE}\nStart a conversation below.",
             )
+
+            response_meta = gr.Markdown("", elem_id="response-meta")
 
             chat_input = gr.MultimodalTextbox(
                 placeholder="Message Arivedha... (Enter to send, Shift+Enter for new line)",
@@ -210,12 +243,18 @@ def create_app() -> gr.Blocks:
                 elem_id="composer",
             )
 
-            gr.Markdown("Gemini can make mistakes. Verify important information.", elem_id="footer-note")
+            gr.Markdown("Arivedha can make mistakes. Verify important information.", elem_id="footer-note")
 
         demo.load(fn=None, inputs=None, outputs=theme_toggle, js=THEME_INIT_JS, queue=False)
         theme_toggle.click(fn=None, inputs=None, outputs=theme_toggle, js=THEME_TOGGLE_JS, queue=False)
-        chat_input.submit(fn=chat, inputs=[chat_input, chatbot, model_selector, token_selector], outputs=[chatbot, chat_input], api_name="chat")
-        new_chat.click(fn=list, outputs=chatbot, queue=False)
+        chatbot.like(fn=handle_feedback, inputs=None, outputs=None, queue=False)
+        chat_input.submit(
+            fn=chat,
+            inputs=[chat_input, chatbot, model_selector, token_selector],
+            outputs=[chatbot, chat_input, response_meta],
+            api_name="chat",
+        ).then(fn=None, inputs=None, outputs=None, js=FOCUS_COMPOSER_JS, queue=False)
+        new_chat.click(fn=lambda: ([], ""), outputs=[chatbot, response_meta], queue=False)
 
     return demo
 
@@ -229,7 +268,7 @@ def main() -> None:
     demo.launch(
         theme=build_theme(),
         css_paths=STYLES_FILE,
-        favicon_path=ICON_FILE if ICON_FILE.is_file() else None,
+        favicon_path=FAVICON_FILE if FAVICON_FILE.is_file() else None,
     )
 
 
