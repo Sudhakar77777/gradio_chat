@@ -107,15 +107,60 @@
     border-color: #1c6b75 !important;
 }
 
-#toolbar {
-    gap: 16px;
-    align-items: end;
+#sidebar-heading h3 {
+    margin: 4px 0 2px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--body-text-color-subdued);
 }
 
 #model-selector,
 #token-selector {
     min-width: 0;
     background: var(--background-fill-primary) !important;
+}
+
+#mic-card {
+    background: var(--background-fill-primary) !important;
+    border: 1px solid var(--border-color-primary) !important;
+    border-radius: var(--block-radius, 8px) !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
+}
+
+#mic-card-header {
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#mic-card-label {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+#mic-card-label p {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--block-label-text-color);
+}
+
+#mic-refresh {
+    min-width: 30px !important;
+    width: 30px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border-radius: 6px !important;
+}
+
+#mic-selector {
+    width: 100% !important;
+    min-width: 0 !important;
 }
 
 #chatbot {
@@ -132,6 +177,20 @@
     line-height: 1.7 !important;
 }
 
+#chatbot audio {
+    height: 40px !important;
+    max-height: 44px !important;
+    min-width: 220px;
+}
+
+#chatbot .audio-container,
+#chatbot .waveform-container,
+#chatbot .message [class*="audio"],
+#chatbot .message [class*="waveform"] {
+    min-height: 40px !important;
+    max-height: 64px !important;
+}
+
 #response-meta {
     color: var(--body-text-color-subdued);
     font-size: 0.78rem;
@@ -140,9 +199,10 @@
     margin: -6px 4px 0;
 }
 
-#composer {
-    width: 100%;
-    margin: 0;
+#composer-row {
+    gap: 4px;
+    align-items: center;
+    padding: 4px 6px 4px 2px;
     border: 1.5px solid #9fb3c8 !important;
     border-radius: 14px !important;
     background: var(--input-background-fill) !important;
@@ -150,20 +210,70 @@
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-#composer:focus-within {
+#composer-row:focus-within {
     border-color: #1c6b75 !important;
     box-shadow: 0 0 0 3px rgba(28, 107, 117, 0.18) !important;
 }
 
-.dark #composer {
+.dark #composer-row {
     background: #252c34 !important;
     border: 1.5px solid #4e6175 !important;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35) !important;
 }
 
-.dark #composer:focus-within {
+.dark #composer-row:focus-within {
     border-color: #fa7413 !important;
     box-shadow: 0 0 0 3px rgba(250, 116, 19, 0.2) !important;
+}
+
+#composer {
+    width: 100%;
+    margin: 0;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+#composer > div,
+#composer .wrap {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+#mic-btn {
+    flex: 0 0 42px !important;
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    border-radius: 10px !important;
+    font-size: 1.15rem !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+#mic-btn:hover {
+    background: rgba(28, 107, 117, 0.12) !important;
+}
+
+#mic-btn.recording {
+    background: #fa7413 !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 3px rgba(250, 116, 19, 0.25) !important;
+}
+
+.dark #mic-btn {
+    background: transparent !important;
+}
+
+.dark #mic-btn:hover {
+    background: rgba(250, 116, 19, 0.16) !important;
+}
+
+#voice-payload,
+#voice-submit {
+    display: none !important;
 }
 
 #composer textarea {
