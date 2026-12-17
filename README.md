@@ -1,30 +1,69 @@
-# `gradio_chat` (Arivedha Chat) — Learning Guide: LangChain + Gradio UI
+# Arivedha Chat
 
-Welcome! If you're learning **LangChain** and wondering how to put a clean, multimodal chat UI in front of it using **Gradio**, this project is a complete, working reference implementation.
-
-It demonstrates how to build a modern **Gradio 6** chat interface powered by **LangChain (`ChatGoogleGenerativeAI`)** and the **Google GenAI API**, complete with streaming responses, file/image/PDF uploads, browser-based voice recording, light/dark theming, and session-based chat history.
-
-<p align="left">
+<p align="center">
   <img
     src="src/gradio_chat/assets/arivedha_dark-icon-512.png"
-    alt="Arivedha Chat"
-    width="76"
-    height="76"
-    style="padding: 6px; background: #15181C; border-radius: 14px; border: 2px solid #fa7413; box-shadow: 0 2px 10px rgba(250, 116, 19, 0.2);"
+    alt="Arivedha Chat Logo"
+    width="110"
   />
 </p>
-**Sponsored by [Arivedha](https://www.arivedha.us/)**
+
+<h3 align="center">A LangChain + Gradio Learning Project</h3>
+
+<p align="center">
+  Build modern, multimodal AI chat applications with Python.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/Gradio-6-F97316?logo=gradio&logoColor=white" alt="Gradio" />
+  <img src="https://img.shields.io/badge/LangChain-Integration-1C3C3C?logo=chainlink&logoColor=white" alt="LangChain" />
+  <img src="https://img.shields.io/badge/Google-Gemini-4285F4?logo=google&logoColor=white" alt="Google Gemini" />
+</p>
+
+<p align="center">
+  <strong>Sponsored by <a href="https://www.arivedha.us/">Arivedha</a></strong>
+</p>
+
+---
+
+Welcome! Curious about **LangChain** and how to build a polished, multimodal chat interface around it?
+
+**Arivedha Chat** is a hands-on Python reference project demonstrating how to combine **LangChain**, **Google Gemini**, and **Gradio 6** to build an interactive AI chat application.
+
+It brings together practical AI application development concepts, including:
+
+- **Streaming responses** for real-time conversational experiences.
+- **Multimodal inputs** with file, image, and PDF uploads.
+- **Voice input** through browser-based audio recording.
+- **Light and dark themes** for a customizable interface.
+- **Session-based chat history** for conversational continuity.
+
+Whether you're exploring LangChain for the first time or experimenting with Gradio-based AI interfaces, this project provides a working foundation to learn from and extend.
+
+## Features
+
+- Real-time streaming AI responses.
+- File, image, and PDF uploads.
+- Browser-based voice recording.
+- Light and dark theme support.
+- Session-based conversational history.
+- Google Gemini integration through LangChain.
 
 ---
 
 ## Tech Stack
 
-- **Python 3.13+** — Runtime environment
-- **Gradio 6** (`gradio >= 6.33.1`) — `Blocks` UI, `gr.Chatbot`, `gr.MultimodalTextbox`, and custom theming
-- **LangChain** (`langchain`, `langchain-google-genai`) — `ChatGoogleGenerativeAI` and multimodal message abstractions
-- **Google GenAI SDK** (`google-genai`) — Model listing and availability discovery
-- **uv** — Dependency and virtual environment management
-- **Ruff & pre-commit** — Linting, import sorting, and commit message validation
+| Technology           | Version / Packages                    | Purpose                                                                          |
+|----------------------|---------------------------------------|----------------------------------------------------------------------------------|
+| **Python**           | 3.13+                                 | Application runtime                                                              |
+| **Gradio**           | `gradio >= 6.33.1`                    | Interactive chat UI using Blocks, Chatbot, MultimodalTextbox, and custom theming |
+| **LangChain**        | `langchain`, `langchain-google-genai` | LLM orchestration, `ChatGoogleGenerativeAI`, and multimodal message handling     |
+| **Google Gemini**    | Google GenAI API                      | AI model inference and multimodal capabilities                                   |
+| **Google GenAI SDK** | `google-genai`                        | Model listing and availability discovery                                         |
+| **uv**               | —                                     | Python dependency and virtual environment management                             |
+| **Ruff**             | —                                     | Python linting and import sorting                                                |
+| **pre-commit**       | —                                     | Automated code quality checks and Git commit message validation                  |
 
 ---
 
