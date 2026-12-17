@@ -12,6 +12,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 
 from gradio_chat.config import logger
 from gradio_chat.models import get_model_config, validate_model
+from gradio_chat.utils import resolve_file_path
 
 DEFAULT_MAX_OUTPUT_TOKENS = 1024
 MAX_OUTPUT_TOKENS = 8192
@@ -36,13 +37,8 @@ def get_chat_model(model_name: str, max_output_tokens: int) -> ChatGoogleGenerat
 
 
 def _get_file_path(file_data: Any) -> Path:
-    """Resolve a Gradio file value into a local path."""
-    if isinstance(file_data, dict):
-        file_path = file_data.get("path") or file_data.get("name")
-    elif isinstance(file_data, str):
-        file_path = file_data
-    else:
-        file_path = getattr(file_data, "path", None)
+    """Resolve and validate an uploaded Gradio file path."""
+    file_path = resolve_file_path(file_data)
 
     if not file_path:
         raise ValueError("Unable to resolve uploaded file path.")
@@ -98,7 +94,7 @@ def _message_content(content: Any) -> str | list[dict[str, Any]]:
         elif isinstance(item, dict) and item.get("text"):
             if str(item["text"]).strip():
                 blocks.append({"type": "text", "text": str(item["text"])})
-        elif isinstance(item, dict) and item.get("path") or hasattr(item, "path"):
+        elif resolve_file_path(item):
             blocks.append(_file_content(item))
 
     return blocks or ""

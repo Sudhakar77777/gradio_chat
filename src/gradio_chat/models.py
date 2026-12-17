@@ -1,14 +1,11 @@
-import json
-import logging
 from copy import deepcopy
 
 from gradio_chat.config import (
     MODEL_STATUS_FILE,
     MODELS_FILE,
+    logger,
 )
-
-logger = logging.getLogger(__name__)
-
+from gradio_chat.utils import read_json
 
 # ==================================================
 # Generation defaults
@@ -39,32 +36,17 @@ _model_status = []
 _registry_loaded = False
 
 
-def _read_json(path, default):
-    """Read a JSON file safely."""
-
-    try:
-        if not path.exists():
-            logger.warning("Registry file not found: %s", path)
-            return default
-
-        return json.loads(path.read_text(encoding="utf-8"))
-
-    except (json.JSONDecodeError, OSError):
-        logger.exception("Failed to read registry: %s", path)
-        return default
-
-
 def refresh_model_registry() -> None:
     """Reload model information from disk."""
 
     global _model_registry, _model_status, _registry_loaded
 
-    detailed = _read_json(
+    detailed = read_json(
         MODELS_FILE,
         {"models": []},
     )
 
-    status = _read_json(
+    status = read_json(
         MODEL_STATUS_FILE,
         [],
     )

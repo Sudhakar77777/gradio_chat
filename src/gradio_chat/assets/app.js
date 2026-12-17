@@ -98,6 +98,7 @@ window.ArivedhaChat = window.ArivedhaChat || (() => {
                     const input = document.querySelector("#voice-payload textarea, #voice-payload input");
                     const submit = document.querySelector("#voice-submit");
                     if (input && submit) {
+                        // Use the native prototype setter so Svelte/Gradio detects the programmatic value change.
                         const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")?.set;
                         if (setter) setter.call(input, reader.result);
                         else input.value = reader.result;

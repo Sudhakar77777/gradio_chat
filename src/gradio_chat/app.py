@@ -11,12 +11,12 @@ from typing import Any
 
 import gradio as gr
 
-from gradio_chat.agent import DEFAULT_MAX_OUTPUT_TOKENS, stream_response
+from gradio_chat.agent import DEFAULT_MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS, stream_response
 from gradio_chat.config import logger
 from gradio_chat.models import get_available_models
+from gradio_chat.utils import resolve_file_path
 
 APP_TITLE = "Arivedha Chat"
-MAX_OUTPUT_TOKENS = 8192
 CHAT_INPUT_SOURCES = ["upload"]
 CHAT_FILE_TYPES = ["image", "audio", "video", ".pdf", ".txt"]
 ASSETS_DIR = Path(__file__).parent / "assets"
@@ -59,8 +59,8 @@ def populate_mics(devices_json: str | None, _unlock: bool = False):
             if dev_id and dev_id not in seen:
                 choices.append((label, dev_id))
                 seen.add(dev_id)
-    except (json.JSONDecodeError, TypeError):
-        pass
+    except (json.JSONDecodeError, TypeError) as exc:
+        logger.debug("Failed to parse microphone device list: %s", exc)
 
     first_val = choices[1][1] if len(choices) > 1 else "default"
     return gr.Dropdown(choices=choices, value=first_val)
@@ -119,23 +119,11 @@ def build_theme() -> gr.themes.Soft:
 def load_model_choices() -> list[tuple[str, str]]:
     """Load available models as (display_name, model_id) tuples."""
     models = get_available_models()
-    names = [item if isinstance(item, str) else item["name"] for item in models if isinstance(item, str) or (isinstance(item, dict) and item.get("name"))]
 
-    if not names:
+    if not models:
         raise RuntimeError("No available Gemini models found.")
 
-    return [(name.removeprefix("models/"), name) for name in names]
-
-
-def get_file_path(file_data: Any) -> str | None:
-    """Extract a file path from Gradio's file representation."""
-    if isinstance(file_data, str):
-        return file_data
-
-    if isinstance(file_data, dict):
-        return file_data.get("path") or file_data.get("name")
-
-    return getattr(file_data, "path", None)
+    return [(name.removeprefix("models/"), name) for name in models]
 
 
 def build_user_message(message: dict[str, Any] | None) -> str | list[Any]:
@@ -147,7 +135,7 @@ def build_user_message(message: dict[str, Any] | None) -> str | list[Any]:
     text = (message.get("text") or "").strip()
 
     for file_data in message.get("files") or []:
-        path = get_file_path(file_data)
+        path = resolve_file_path(file_data)
         if path:
             content.append({"path": str(path)})
 
@@ -162,25 +150,26 @@ def build_user_message(message: dict[str, Any] | None) -> str | list[Any]:
 
 def _conversation_title(history: list[dict[str, Any]]) -> str:
     """Derive a short sidebar title from the first user message or timestamp."""
+    text = ""
     for entry in history:
         if entry.get("role") != "user":
             continue
         content = entry.get("content", "")
-        if isinstance(content, str) and content.strip():
+        if isinstance(content, str):
             text = content.strip()
-            return (text[:36] + "...") if len(text) > 36 else text
-        if isinstance(content, list):
+        elif isinstance(content, list):
             parts = []
             for item in content:
                 if isinstance(item, str) and item.strip():
                     parts.append(item.strip())
                 elif isinstance(item, dict) and isinstance(item.get("text"), str) and item["text"].strip():
                     parts.append(item["text"].strip())
-            if parts:
-                text = " ".join(parts)
-                return (text[:36] + "...") if len(text) > 36 else text
+            text = " ".join(parts)
+        break
+
+    if not text:
         return datetime.now().strftime("Conversation %Y-%m-%d %H:%M")
-    return datetime.now().strftime("Conversation %Y-%m-%d %H:%M")
+    return (text[:36] + "...") if len(text) > 36 else text
 
 
 def _save_to_store(
@@ -272,7 +261,8 @@ def chat(
         if not history[-1]["content"]:
             history[-1]["content"] = "The model returned an empty response."
 
-    except Exception as exc:
+    # Intentional boundary catch so any API/validation failure surfaces cleanly in the chat bubble.
+    except Exception as exc:  # noqa: BLE001
         logger.exception("Chat generation failed | model=%s", model_name)
         history[-1]["content"] = f"Request failed: {exc}"
 
@@ -290,12 +280,21 @@ def chat(
     )
 
 
+_AUDIO_EXT_BY_MIME = {
+    "wav": ".wav",
+    "ogg": ".ogg",
+    "mp4": ".m4a",
+    "webm": ".webm",
+}
+
+
 def _decode_audio_data_uri(data_uri: str) -> str:
     """Decode a base64 audio data URI into a temporary file path."""
     header, encoded = data_uri.split(",", 1)
-    mime = header.split(";")[0].replace("data:", "").strip()
-    ext = ".wav" if "wav" in mime else ".ogg" if "ogg" in mime else ".m4a" if "mp4" in mime else ".ogg"
+    mime = header.split(";")[0].replace("data:", "").strip().lower()
+    ext = next((suffix for key, suffix in _AUDIO_EXT_BY_MIME.items() if key in mime), ".ogg")
     raw = base64.b64decode(encoded)
+    # delete=False is intentional: gr.Chatbot needs the file path to remain on disk to serve audio playback.
     with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
         tmp.write(raw)
         return tmp.name
@@ -418,6 +417,7 @@ def create_app() -> gr.Blocks:
                 )
                 mic_btn = gr.Button("🎙️", variant="secondary", size="lg", scale=0, min_width=52, elem_id="mic-btn")
 
+            # Hidden JS-to-Python bridge: app.js writes base64 WAV audio here and clicks submit.
             voice_payload = gr.Textbox(value="", show_label=False, container=False, elem_id="voice-payload")
             voice_submit = gr.Button("Send voice", elem_id="voice-submit")
 

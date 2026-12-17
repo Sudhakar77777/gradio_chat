@@ -1,3 +1,9 @@
+# `gradio_chat` (Arivedha Chat) — Learning Guide: LangChain + Gradio UI
+
+Welcome! If you're learning **LangChain** and wondering how to put a clean, multimodal chat UI in front of it using **Gradio**, this project is a complete, working reference implementation.
+
+It demonstrates how to build a modern **Gradio 6** chat interface powered by **LangChain (`ChatGoogleGenerativeAI`)** and the **Google GenAI API**, complete with streaming responses, file/image/PDF uploads, browser-based voice recording, light/dark theming, and session-based chat history.
+
 <p align="left">
   <img
     src="src/gradio_chat/assets/arivedha_dark-icon-512.png"
@@ -7,14 +13,7 @@
     style="padding: 6px; background: #15181C; border-radius: 14px; border: 2px solid #fa7413; box-shadow: 0 2px 10px rgba(250, 116, 19, 0.2);"
   />
 </p>
-
-# `gradio_chat` (Arivedha Chat) — Learning Guide: LangChain + Gradio UI
-
-Welcome! If you're learning **LangChain** and wondering how to put a clean, multimodal chat UI in front of it using **Gradio**, this project is a complete, working reference implementation.
-
-It demonstrates how to build a modern **Gradio 6** chat interface powered by **LangChain (`ChatGoogleGenerativeAI`)** and the **Google GenAI API**, complete with streaming responses, file/image/PDF uploads, browser-based voice recording, light/dark theming, and session-based chat history.
-
-> **Sponsored by [Arivedha](https://www.arivedha.us/)**
+**Sponsored by [Arivedha](https://www.arivedha.us/)**
 
 ---
 
@@ -75,26 +74,26 @@ When you type a message and press **Enter**, `app.py` appends the message to the
 ```mermaid
 sequenceDiagram
     actor User
-    participant UI as "app.py (Gradio UI)"
-    participant Agent as "agent.py (LangChain)"
-    participant Registry as "models.py"
-    participant LLM as "ChatGoogleGenerativeAI"
+    participant UI as app.py (Gradio UI)
+    participant Agent as agent.py (LangChain)
+    participant Registry as models.py
+    participant LLM as ChatGoogleGenerativeAI
 
-    User->>UI: "Type text and press Enter"
-    UI->>UI: "build_user_message() + append user & empty assistant turn"
-    UI-->>User: "Render user bubble + 'Generating...'"
-    UI->>Agent: "stream_response(history, model_name, max_output_tokens)"
-    Agent->>Registry: "validate_model(model_name)"
-    Registry-->>Agent: "True"
-    Agent->>Agent: "build_messages() -> list of HumanMessage / AIMessage"
-    Agent->>LLM: "model.stream(messages)"
-    loop "For each streaming chunk"
-        LLM-->>Agent: "AIMessageChunk"
-        Agent-->>UI: "yield text"
-        UI-->>User: "Update assistant bubble live"
+    User->>UI: Type text and press Enter
+    UI->>UI: build_user_message() + append user & empty assistant turn
+    UI-->>User: Render user bubble + Generating...
+    UI->>Agent: stream_response(history, model_name, max_output_tokens)
+    Agent->>Registry: validate_model(model_name)
+    Registry-->>Agent: True
+    Agent->>Agent: build_messages() -> HumanMessage / AIMessage list
+    Agent->>LLM: model.stream(messages)
+    loop For each streaming chunk
+        LLM-->>Agent: AIMessageChunk
+        Agent-->>UI: yield text
+        UI-->>User: Update assistant bubble live
     end
-    UI->>UI: "_save_to_store() in gr.State"
-    UI-->>User: "Re-enable composer + show elapsed time"
+    UI->>UI: _save_to_store() in gr.State
+    UI-->>User: Re-enable composer + show elapsed time
 ```
 
 ---
@@ -106,24 +105,24 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor User
-    participant Box as "gr.MultimodalTextbox"
-    participant UI as "app.py"
-    participant Agent as "agent.py"
-    participant LLM as "ChatGoogleGenerativeAI"
+    participant Composer as gr.MultimodalTextbox
+    participant UI as app.py
+    participant Agent as agent.py
+    participant LLM as ChatGoogleGenerativeAI
 
-    User->>Box: "Attach image/PDF/audio + optional text"
-    Box->>UI: "Submit {files: [path], text: '...'}"
-    UI->>UI: "build_user_message() -> [{'path': ...}, text]"
-    UI->>Agent: "stream_response(history, model_name, max_output_tokens)"
-    Agent->>Agent: "_get_file_path() checks file exists & <= 20 MB"
-    Agent->>Agent: "_file_content() guesses MIME type & base64-encodes"
-    alt "Image MIME type (image/*)"
-        Agent->>Agent: "Build {'type': 'image_url', 'image_url': {'url': 'data:...'}}"
-    else "Other file types (.pdf, audio, video, .txt)"
-        Agent->>Agent: "Build {'type': 'file', 'source_type': 'base64', 'mime_type': ..., 'data': ...}"
+    User->>Composer: Attach image/PDF/audio + optional text
+    Composer->>UI: Submit files and text
+    UI->>UI: build_user_message() -> path dicts + text
+    UI->>Agent: stream_response(history, model_name, max_output_tokens)
+    Agent->>Agent: _get_file_path() checks file exists and <= 20 MB
+    Agent->>Agent: _file_content() guesses MIME type and base64-encodes
+    alt Image MIME type (image/*)
+        Agent->>Agent: Build image_url block with data URI
+    else Other file types (.pdf, audio, video, .txt)
+        Agent->>Agent: Build file block with base64 data & mime_type
     end
-    Agent->>LLM: "model.stream([HumanMessage(content=blocks)])"
-    LLM-->>UI: "Stream text response"
+    Agent->>LLM: model.stream([HumanMessage(content=blocks)])
+    LLM-->>UI: Stream text response
 ```
 
 ---
@@ -135,23 +134,23 @@ Gradio's `MultimodalTextbox` does not natively provide a custom inline push-to-t
 ```mermaid
 sequenceDiagram
     actor User
-    participant MicBtn as "#mic-btn (app.js)"
-    participant Browser as "MediaRecorder & AudioContext"
-    participant Bridge as "Hidden #voice-payload & #voice-submit"
-    participant UI as "app.py (voice_chat)"
-    participant Agent as "agent.py"
+    participant MicBtn as Mic Button (app.js)
+    participant Browser as MediaRecorder & AudioContext
+    participant Bridge as Hidden voice-payload & voice-submit
+    participant UI as app.py (voice_chat)
+    participant Agent as agent.py
 
-    User->>MicBtn: "Click microphone button"
-    MicBtn->>Browser: "navigator.mediaDevices.getUserMedia({audio})"
-    Browser-->>MicBtn: "Recording started (button turns orange)"
-    User->>MicBtn: "Click stop button"
-    MicBtn->>Browser: "recorder.stop()"
-    Browser->>Browser: "decodeAudioData() -> encodeWav() (fallback to raw blob)"
-    Browser->>Bridge: "Write base64 data URI to #voice-payload & click #voice-submit"
-    Bridge->>UI: "Trigger voice_chat(audio_data_uri, ...)"
-    UI->>UI: "_decode_audio_data_uri() -> temp .wav/.ogg/.m4a file"
-    UI->>Agent: "Delegate to chat({'files': [audio_path], 'text': ''})"
-    Agent-->>User: "Stream text response to audio"
+    User->>MicBtn: Click microphone button
+    MicBtn->>Browser: navigator.mediaDevices.getUserMedia(audio)
+    Browser-->>MicBtn: Recording started (button turns orange)
+    User->>MicBtn: Click stop button
+    MicBtn->>Browser: recorder.stop()
+    Browser->>Browser: decodeAudioData() -> encodeWav() (fallback to raw blob)
+    Browser->>Bridge: Write base64 data URI to voice-payload & click voice-submit
+    Bridge->>UI: Trigger voice_chat(audio_data_uri, ...)
+    UI->>UI: _decode_audio_data_uri() -> temp .wav/.ogg/.m4a file
+    UI->>Agent: Delegate to chat(files=[audio_path], text="")
+    Agent-->>User: Stream text response to audio
 ```
 
 ---

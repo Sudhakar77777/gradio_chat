@@ -1,7 +1,6 @@
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
-from threading import Lock
 
 from google.genai import types
 
@@ -13,7 +12,7 @@ from gradio_chat.config import (
     gemini_client,
     logger,
 )
-from gradio_chat.utils import timeit
+from gradio_chat.utils import read_json, timeit
 
 # ==================================================
 # Constants
@@ -26,29 +25,14 @@ SKIP_STATUSES = {
     "interactions_api_only",
 }
 
-write_lock = Lock()
-
 
 # ==================================================
 # JSON helpers
 # ==================================================
 
 
-def load_json(path, default):
-
-    if not path.exists():
-        return default
-
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-
-    except (json.JSONDecodeError, OSError):
-        logger.exception("Could not read %s", path)
-        return default
-
-
 def save_json(path, data):
-
+    """Write JSON atomically via a temporary file."""
     temp = path.with_suffix(".tmp")
 
     temp.write_text(
@@ -65,7 +49,7 @@ def save_json(path, data):
 
 
 def classify_error(exc):
-
+    """Map an API exception message to a normalized registry status."""
     message = str(exc)
     upper = message.upper()
 
@@ -100,7 +84,7 @@ def classify_error(exc):
 
 @timeit
 def test_model(model):
-
+    """Probe a single model with a minimal prompt and return its status record."""
     name = model.name
 
     logger.info("Testing %s", name)
@@ -118,7 +102,8 @@ def test_model(model):
         error = None
         response_has_text = bool(response.text)
 
-    except Exception as exc:
+    # Intentional boundary catch: probe failures across diverse SDK/HTTP errors are classified into registry statuses.
+    except Exception as exc:  # noqa: BLE001
         status = classify_error(exc)
         error = str(exc)[:2000]
         response_has_text = False
@@ -146,7 +131,7 @@ def test_model(model):
 
 
 def persist_registry(registry):
-
+    """Write both detailed (models.json) and simplified (model_status.json) registries."""
     records = []
 
     for name, item in registry.items():
@@ -186,7 +171,7 @@ def persist_registry(registry):
 
 @timeit
 def discover_models():
-
+    """Fetch Gemini models, test eligible ones in parallel, and persist results."""
     if gemini_client is None:
         raise RuntimeError("Google GenAI client is not initialized.")
 
@@ -197,7 +182,7 @@ def discover_models():
     # Load existing registry
     # ----------------------------------------------
 
-    previous = load_json(
+    previous = read_json(
         MODELS_FILE,
         {"models": []},
     )
@@ -278,7 +263,8 @@ def discover_models():
             try:
                 result = future.result()
 
-            except Exception as exc:
+            # Intentional boundary catch: record unexpected worker failures without aborting the batch.
+            except Exception as exc:  # noqa: BLE001
                 logger.exception(
                     "Unexpected worker failure: %s",
                     model.name,
@@ -311,9 +297,8 @@ def discover_models():
                 result["type"],
             )
 
-            # Persist every completed result.
-            with write_lock:
-                persist_registry(registry)
+            # Persist every completed result (sequentially on the main thread via as_completed).
+            persist_registry(registry)
 
     # ----------------------------------------------
     # Summary
