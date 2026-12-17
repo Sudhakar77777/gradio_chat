@@ -1,24 +1,44 @@
 .gradio-container {
     max-width: 100% !important;
     min-height: 100vh !important;
+    background: var(--body-background-fill) !important;
 }
 
 #app-shell {
     width: min(960px, calc(100% - 32px));
-    min-height: 100vh;
-    margin: 0 auto;
-    padding: 24px 0 16px;
+    min-height: calc(100vh - 32px);
+    margin: 16px auto;
+    padding: 20px 24px 16px;
     display: flex;
     flex-direction: column;
     gap: 16px;
+    background: var(--background-fill-primary);
+    border: 1px solid var(--border-color-primary);
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
 }
 
 #topbar {
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid var(--border-color-primary);
-    padding-bottom: 16px;
+    padding-bottom: 14px;
     gap: 12px;
+}
+
+#brand-icon {
+    flex: 0 0 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+#brand-icon img {
+    width: 36px !important;
+    height: 36px !important;
+    object-fit: contain;
 }
 
 #app-title {
@@ -27,7 +47,7 @@
 
 #app-title h1 {
     margin: 0;
-    font-size: 1.75rem;
+    font-size: 1.5rem;
     font-weight: 700;
     letter-spacing: -0.02em;
 }
@@ -43,8 +63,9 @@
 }
 
 #chatbot {
-    background: transparent !important;
-    border: none !important;
+    background: var(--background-fill-secondary) !important;
+    border: 1px solid var(--border-color-primary) !important;
+    border-radius: 12px !important;
     flex: 1 1 auto !important;
     min-height: 440px !important;
 }
@@ -69,14 +90,17 @@
     color: var(--body-text-color-subdued);
     font-size: 0.75rem;
     text-align: center;
-    margin-top: 4px;
+    margin-top: 2px;
 }
 
 @media (max-width: 700px) {
     #app-shell {
-        width: calc(100% - 20px);
-        padding: 12px 0;
+        width: calc(100% - 16px);
+        min-height: calc(100vh - 16px);
+        margin: 8px auto;
+        padding: 14px;
         gap: 12px;
+        border-radius: 12px;
     }
 
     #toolbar {

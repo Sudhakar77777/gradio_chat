@@ -9,11 +9,13 @@ from gradio_chat.agent import DEFAULT_MAX_OUTPUT_TOKENS, stream_response
 from gradio_chat.config import logger
 from gradio_chat.models import get_available_models
 
-APP_TITLE = "Gradio Chat"
+APP_TITLE = "Arivedha Chat"
 MAX_OUTPUT_TOKENS = 8192
 CHAT_INPUT_SOURCES = ["upload", "microphone"]
 CHAT_FILE_TYPES = ["image", "audio", "video", ".pdf", ".txt"]
-STYLES_FILE = Path(__file__).with_name("styles.css")
+ASSETS_DIR = Path(__file__).parent / "assets"
+STYLES_FILE = ASSETS_DIR / "styles.css"
+ICON_FILE = ASSETS_DIR / "arivedha_blk-icon-512.png"
 
 THEME_INIT_JS = """
 () => {
@@ -146,6 +148,19 @@ def create_app() -> gr.Blocks:
     with gr.Blocks(title=APP_TITLE, fill_height=True) as demo:
         with gr.Column(elem_id="app-shell"):
             with gr.Row(elem_id="topbar"):
+                if ICON_FILE.is_file():
+                    gr.Image(
+                        value=str(ICON_FILE),
+                        show_label=False,
+                        container=False,
+                        interactive=False,
+                        buttons=[],
+                        width=36,
+                        height=36,
+                        scale=0,
+                        min_width=36,
+                        elem_id="brand-icon",
+                    )
                 gr.Markdown(f"# {APP_TITLE}", elem_id="app-title")
                 theme_toggle = gr.Button("Dark mode", variant="secondary", size="sm", scale=0, min_width=110, elem_id="theme-toggle")
                 new_chat = gr.Button("New chat", variant="secondary", size="sm", scale=0, min_width=110, elem_id="new-chat")
@@ -172,19 +187,20 @@ def create_app() -> gr.Blocks:
                 )
 
             chatbot = gr.Chatbot(
-                height=540,
+                height=520,
                 show_label=False,
                 layout="bubble",
+                avatar_images=(None, str(ICON_FILE)) if ICON_FILE.is_file() else None,
                 elem_id="chatbot",
-                placeholder="Ask Gemini anything. Start a conversation below.",
+                placeholder=f"## {APP_TITLE}\nStart a conversation below.",
             )
 
             chat_input = gr.MultimodalTextbox(
-                placeholder="Message Gemini...",
+                placeholder="Message Arivedha... (Enter to send, Shift+Enter for new line)",
                 sources=CHAT_INPUT_SOURCES,
                 file_types=CHAT_FILE_TYPES,
                 file_count="multiple",
-                lines=2,
+                lines=1,
                 max_lines=8,
                 show_label=False,
                 container=True,
@@ -204,11 +220,17 @@ def create_app() -> gr.Blocks:
     return demo
 
 
+demo = create_app()
+
+
 def main() -> None:
-    """Create, queue, and launch the Gradio application."""
-    app = create_app()
-    app.queue(default_concurrency_limit=2)
-    app.launch(theme=build_theme(), css_paths=STYLES_FILE)
+    """Queue and launch the Gradio application."""
+    demo.queue(default_concurrency_limit=2)
+    demo.launch(
+        theme=build_theme(),
+        css_paths=STYLES_FILE,
+        favicon_path=ICON_FILE if ICON_FILE.is_file() else None,
+    )
 
 
 if __name__ == "__main__":
