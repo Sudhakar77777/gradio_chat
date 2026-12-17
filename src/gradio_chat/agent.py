@@ -95,6 +95,9 @@ def _message_content(content: Any) -> str | list[dict[str, Any]]:
         if isinstance(item, str):
             if item.strip():
                 blocks.append({"type": "text", "text": item})
+        elif isinstance(item, dict) and item.get("text"):
+            if str(item["text"]).strip():
+                blocks.append({"type": "text", "text": str(item["text"])})
         elif isinstance(item, dict) and item.get("path") or hasattr(item, "path"):
             blocks.append(_file_content(item))
 

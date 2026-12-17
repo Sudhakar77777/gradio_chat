@@ -18,7 +18,7 @@ CHAT_INPUT_SOURCES = ["upload", "microphone"]
 CHAT_FILE_TYPES = ["image", "audio", "video", ".pdf", ".txt"]
 ASSETS_DIR = Path(__file__).parent / "assets"
 STYLES_FILE = ASSETS_DIR / "styles.css"
-ICON_FILE = ASSETS_DIR / "arivedha_blk-icon-512.png"
+ICON_FILE = ASSETS_DIR / "arivedha_dark-icon-512.png"
 FAVICON_FILE = ASSETS_DIR / "favicon-32.png"
 USER_ICON_FILE = ASSETS_DIR / "user-avatar.png"
 
@@ -174,7 +174,12 @@ def _conversation_title(history: list[dict[str, Any]]) -> str:
         if isinstance(content, str) and content.strip():
             text = content.strip()
         elif isinstance(content, list):
-            parts = [item for item in content if isinstance(item, str) and item.strip()]
+            parts = []
+            for item in content:
+                if isinstance(item, str) and item.strip():
+                    parts.append(item.strip())
+                elif isinstance(item, dict) and isinstance(item.get("text"), str) and item["text"].strip():
+                    parts.append(item["text"].strip())
             text = " ".join(parts) if parts else "Attachment"
         else:
             text = "Conversation"
@@ -306,11 +311,13 @@ def create_app() -> gr.Blocks:
 
         with gr.Column(elem_id="app-shell"):
             with gr.Row(elem_id="topbar"):
-                if ICON_DATA_URI:
-                    gr.HTML(f'<img src="{ICON_DATA_URI}" alt="{APP_TITLE}" />', elem_id="brand-icon")
-                gr.Markdown(f"# {APP_TITLE}", elem_id="app-title")
-                theme_toggle = gr.Button("Dark mode", variant="secondary", size="sm", scale=0, min_width=110, elem_id="theme-toggle")
-                new_chat = gr.Button("New chat", variant="secondary", size="sm", scale=0, min_width=110, elem_id="new-chat")
+                logo_html = f'<img class="brand-logo" src="{ICON_DATA_URI}" alt="{APP_TITLE}" />' if ICON_DATA_URI else ""
+                gr.HTML(
+                    f'<div class="brand-wrap">{logo_html}<div class="brand-text"><h1>{APP_TITLE}</h1><p>AI Assistant · Powered by Gemini</p></div></div>',
+                    elem_id="brand-header",
+                )
+                theme_toggle = gr.Button("Dark mode", variant="secondary", size="md", scale=0, min_width=120, elem_id="theme-toggle")
+                new_chat = gr.Button("+ New chat", variant="primary", size="md", scale=0, min_width=125, elem_id="new-chat")
 
             with gr.Row(elem_id="toolbar"):
                 model_selector = gr.Dropdown(
